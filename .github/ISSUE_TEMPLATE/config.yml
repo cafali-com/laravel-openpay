@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/cafali-com/laravel-openpay/discussions
+    about: Ask the community for help
+  - name: Request a feature
+    url: https://github.com/cafali-com/laravel-openpay/discussions/categories/ideas
+    about: Share ideas for new features
