@@ -45,11 +45,14 @@ class Openpay
      */
     protected function resolveDefaultPublicIp(): string
     {
-        if (function_exists('app') && app()->bound('request')) {
-            $ip = app('request')->ip();
-            if ($ip && filter_var($ip, FILTER_VALIDATE_IP)) {
-                return $ip;
-            }
+        if (! function_exists('app') || ! app()->bound('request')) {
+            return '127.0.0.1';
+        }
+
+        $ip = app('request')->ip();
+
+        if ($ip && filter_var($ip, FILTER_VALIDATE_IP)) {
+            return $ip;
         }
 
         return '127.0.0.1';
