@@ -30,5 +30,20 @@ class TestCase extends Orchestra
         $app['config']->set('openpay.sandbox', true);
         $app['config']->set('openpay.country', 'mx');
         $app['config']->set('openpay.currency', 'MXN');
+
+        $app['config']->set('database.default', 'testing');
+        $app['config']->set('database.connections.testing', [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+        ]);
+    }
+
+    protected function defineDatabaseMigrations(): void
+    {
+        // Spatie convention: migrations ship as `.php.stub` files, so
+        // `loadMigrationsFrom` skips them. Include manually for tests.
+        $migration = include __DIR__.'/../database/migrations/create_openpay_webhook_verifications_table.php.stub';
+        $migration->up();
     }
 }

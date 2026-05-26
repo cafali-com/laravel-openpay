@@ -10,6 +10,7 @@ use CafaliCom\LaravelOpenpay\Events\PayoutCompleted;
 use CafaliCom\LaravelOpenpay\Events\PayoutFailed;
 use CafaliCom\LaravelOpenpay\Events\SpeiReceived;
 use CafaliCom\LaravelOpenpay\Events\SubscriptionChargeFailed;
+use CafaliCom\LaravelOpenpay\Events\VerificationReceived;
 use CafaliCom\LaravelOpenpay\Events\WebhookReceived;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,20 @@ class WebhookController extends Controller
             Log::warning('OpenPay webhook received without event type', $payload);
 
             return response()->json(['status' => 'ignored'], 200);
+        }
+
+        // OpenPay's two-step webhook activation: capture the verification
+        // code and dispatch a dedicated event so the host application can
+        // surface it to the merchant. Then return 200 so OpenPay records
+        // the delivery.
+        if ($eventType === 'verification' && isset($payload['verification_code'])) {
+            VerificationReceived::dispatch(
+                $payload['verification_code'],
+                $transactionData['id'] ?? null,
+                $payload,
+            );
+
+            return response()->json(['status' => 'ok'], 200);
         }
 
         $webhookEvent = WebhookEvent::tryFrom($eventType);

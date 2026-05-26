@@ -256,6 +256,7 @@ Listen for these events in your `EventServiceProvider` or with `Event::listen()`
 | Event | Fired when |
 |-------|-----------|
 | `WebhookReceived` | Any valid webhook (always dispatched) |
+| `VerificationReceived` | OpenPay sends a `verification` event during webhook activation, see [Webhook Activation](#webhook-activation) below |
 | `ChargeCompleted` | A charge is completed |
 | `ChargeFailed` | A charge fails |
 | `ChargeRefunded` | A charge is refunded |
@@ -278,6 +279,57 @@ Event::listen(ChargeCompleted::class, function ($event) {
 ### Webhook Signature Verification
 
 Set `OPENPAY_WEBHOOK_SECRET` in your `.env` to enable signature verification. The middleware will validate the `X-Openpay-Webhook-Signature` header automatically.
+
+### Webhook Activation
+
+OpenPay's webhook activation is a **two-step protocol** that catches many integrations off guard:
+
+1. When a webhook is created, OpenPay POSTs to the webhook URL with `{"type": "verification", "verification_code": "XXXXXXXX"}`. The endpoint must respond with HTTP 200 (this package does that automatically).
+2. **The merchant must then paste the `verification_code` into the OpenPay dashboard's Verify form** to activate the webhook. Until this is done, OpenPay marks the webhook as "Sin verificar" and will not deliver any other events.
+
+This package surfaces the verification code through three layers so merchants can find it without grepping log files:
+
+**A. The `VerificationReceived` event**, dispatched as soon as the package receives the verification ping:
+
+```php
+use CafaliCom\LaravelOpenpay\Events\VerificationReceived;
+
+Event::listen(VerificationReceived::class, function ($event) {
+    // Notify the merchant via email, Slack, in-app banner, etc.
+    Mail::to('admin@example.com')->send(
+        new OpenpayVerificationMail($event->verificationCode, $event->webhookId)
+    );
+});
+```
+
+**B. The `openpay_webhook_verifications` table.** A default listener persists every verification code with `webhook_id`, `payload`, and a `used_at` timestamp you can flip once the merchant has pasted the code:
+
+```bash
+# Publish + run the migration
+php artisan vendor:publish --provider="CafaliCom\\LaravelOpenpay\\OpenpayServiceProvider"
+php artisan migrate
+```
+
+Disable the default listener (e.g., if you only want the event for your own side effects):
+
+```dotenv
+OPENPAY_PERSIST_VERIFICATIONS=false
+```
+
+**C. The `openpay:webhook:verifications` Artisan command** for CLI access:
+
+```bash
+$ php artisan openpay:webhook:verifications
++----+-------------------+----------------------+---------------------+---------+
+| ID | Verification Code | Webhook ID           | Received            | Used    |
++----+-------------------+----------------------+---------------------+---------+
+| 3  | pCKCHB3Q          | wjjr4rwwiv5xpde3mrnf | 2026-05-26 02:07:10 | pending |
++----+-------------------+----------------------+---------------------+---------+
+
+Paste this into OpenPay's Verify form: pCKCHB3Q
+```
+
+Pass `--all` to include codes already marked as used, `--limit=N` to change the row cap (default 10).
 
 ### Registering with OpenPay
 

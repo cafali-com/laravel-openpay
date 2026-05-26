@@ -90,4 +90,22 @@ return [
 
     'webhook_path' => env('OPENPAY_WEBHOOK_PATH', 'openpay/webhooks'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Persist Webhook Verification Codes
+    |--------------------------------------------------------------------------
+    |
+    | OpenPay activates webhooks with a two-step verification protocol:
+    | the dashboard sends a `verification` event containing a one-time
+    | verification_code that must be pasted back into the dashboard.
+    | When this is enabled, the default listener stores each code in the
+    | `openpay_webhook_verifications` table so merchants can look them
+    | up without grepping log files. Set to false if you'd rather handle
+    | the {@see \CafaliCom\LaravelOpenpay\Events\VerificationReceived}
+    | event with a custom listener (email, Slack, etc.).
+    |
+    */
+
+    'persist_verifications' => env('OPENPAY_PERSIST_VERIFICATIONS', true),
+
 ];
