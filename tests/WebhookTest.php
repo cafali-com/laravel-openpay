@@ -36,8 +36,10 @@ it('dispatches events for charge.completed webhook', function () {
     });
 
     Event::assertDispatched(ChargeCompleted::class, function ($event) {
+        // Cast to float because JSON round-trip on whole numbers (150.00)
+        // strips the fractional part, decoding back as int.
         return $event->charge['id'] === 'trx_test_123'
-            && $event->charge['amount'] === 150.00;
+            && (float) $event->charge['amount'] === 150.0;
     });
 });
 
@@ -110,7 +112,9 @@ it('dispatches events for spei.received webhook', function () {
     $this->postJson('/openpay/webhooks', $payload)->assertOk();
 
     Event::assertDispatched(SpeiReceived::class, function ($event) {
-        return $event->transaction['amount'] === 2000.00;
+        // Cast to float because JSON round-trip on whole numbers strips
+        // the fractional part, decoding back as int.
+        return (float) $event->transaction['amount'] === 2000.0;
     });
 });
 

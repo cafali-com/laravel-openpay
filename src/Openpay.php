@@ -21,15 +21,38 @@ class Openpay
         protected string $country = 'mx',
         protected bool $sandbox = true,
         protected string $currency = 'MXN',
+        protected ?string $publicIp = null,
     ) {
-        $this->client = \Openpay::getInstance(
+        // Call the SDK directly via FQN. The bare \Openpay symbol resolves
+        // to this package's facade (registered as a class alias), which
+        // would recurse back into this constructor.
+        $this->client = \Openpay\Data\Openpay::getInstance(
             $this->merchantId,
             $this->privateKey,
             strtoupper($this->country),
-            null,
+            $this->publicIp ?? $this->resolveDefaultPublicIp(),
         );
 
         \Openpay\Data\Openpay::setProductionMode(! $this->sandbox);
+    }
+
+    /**
+     * Pick a default public IP when none was passed.
+     *
+     * The OpenPay SDK requires a valid IP for every API call (sent as
+     * X-Forwarded-For). Prefer the current request IP when running in
+     * an HTTP context, fall back to 127.0.0.1 for CLI / queue workers.
+     */
+    protected function resolveDefaultPublicIp(): string
+    {
+        if (function_exists('app') && app()->bound('request')) {
+            $ip = app('request')->ip();
+            if ($ip && filter_var($ip, FILTER_VALIDATE_IP)) {
+                return $ip;
+            }
+        }
+
+        return '127.0.0.1';
     }
 
     /**
