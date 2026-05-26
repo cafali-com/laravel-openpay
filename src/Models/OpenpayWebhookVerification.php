@@ -2,7 +2,9 @@
 
 namespace CafaliCom\LaravelOpenpay\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Records each verification_code OpenPay sends when activating a webhook.
@@ -11,9 +13,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $verification_code
  * @property string|null $webhook_id
  * @property array|null $payload
- * @property \Illuminate\Support\Carbon|null $used_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $used_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class OpenpayWebhookVerification extends Model
 {
@@ -29,7 +31,7 @@ class OpenpayWebhookVerification extends Model
         ];
     }
 
-    public function scopePending($query)
+    public function scopePending(Builder $query): Builder
     {
         return $query->whereNull('used_at');
     }

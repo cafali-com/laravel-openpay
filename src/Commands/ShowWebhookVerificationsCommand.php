@@ -20,7 +20,7 @@ class ShowWebhookVerificationsCommand extends Command
 
     public function handle(): int
     {
-        $query = OpenpayWebhookVerification::query()->latest('created_at');
+        $query = OpenpayWebhookVerification::query()->latest();
 
         if (! $this->option('all')) {
             $query->pending();
@@ -36,7 +36,7 @@ class ShowWebhookVerificationsCommand extends Command
                 'received_at' => $row->created_at?->format('Y-m-d H:i:s') ?? '-',
                 'used_at' => $row->used_at?->format('Y-m-d H:i:s') ?? 'pending',
             ])
-            ->toArray();
+            ->all();
 
         if ($rows === []) {
             $this->info('No verification codes found.');
